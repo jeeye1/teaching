@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>교과목</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+    <div id="content"></div>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/store.js"></script>
+  <!-- 교과목별 상세 내용: 과목을 추가하면 여기에 한 줄씩 추가하세요 -->
+  <script src="js/courses/korean-society.js"></script>
+  <script src="js/courses/korean-culture.js"></script>
+  <script src="js/courses/gks-career.js"></script>
+  <script src="js/course-detail.js"></script>
+  <script>
+    const sessionReady = renderNav();
+    const id = new URLSearchParams(location.search).get('id');
+    const course = courseById(id) || SITE_CONFIG.courses[0];
+    // 로그인 확인 전에는 '수강 중' 표시 없이 먼저 보여 주고, 수강생이면 표시를 붙임
+    sessionReady.then(s => {
+      // 주차별 항목·평가 항목·자주 묻는 질문은 관리자와 '이 과목'이 승인된 수강생에게만 열어 줌
+      const canSee = s && (s.role === 'admin' || (s.role === 'student' && approvedCoursesOf(s.member).includes(course.name)));
+      if (s && !canSee) {
+        document.querySelectorAll('#content .lock-note').forEach(n => {
+          n.textContent = `🔒 각 항목의 자세한 내용은 '${course.name}' 수강생으로 승인된 회원만 볼 수 있습니다. 수강 중이라면 관리자에게 문의해 주세요.`;
+        });
+      }
+      if (canSee) {
+        document.getElementById('content').classList.remove('c-locked');
+        if (/^#week-\d+$/.test(location.hash)) window.dispatchEvent(new HashChangeEvent('hashchange'));
+        if (new URLSearchParams(location.search).has('print')) openAll();
+      }
+      // 과목별 승인: 이 과목이 승인된 수강생에게만 '수강 중' 표시
+      if (!(s && s.role === 'student' && approvedCoursesOf(s.member).includes(course.name))) return;
+      const h1 = document.querySelector('#content h1');
+      if (h1 && !document.querySelector('#content .badge.approved')) h1.insertAdjacentHTML('afterend', '<span class="badge approved">수강 중</span>');
+    });
+
+    document.title = `${course.name} · ${SITE_CONFIG.siteName}`;
+
+    // 과목 대표 이미지: images/courses/과목id.jpg 파일이 있으면 맨 위에 표시 (관리자 > 이미지 생성에서 만들 수 있음)
+    // config.js의 showCourseImages가 true일 때만 표시합니다.
+    if (SITE_CONFIG.showCourseImages) {
+    const heroImg = new Image();
+    heroImg.onload = () => {
+      const hero = document.querySelector('#content .c-hero, #content .course-head');
+      if (!hero) return;
+      heroImg.className = 'c-hero-img'; heroImg.alt = '';
+      // 과목별 조정: 과목 파일의 hero.imageRatio(보이는 비율, 예: '2 / 1'), hero.imagePosition(잘릴 때 기준, 예: 'center 35%')
+      const hd = ((window.COURSE_DETAILS || {})[course.id] || {}).hero || {};
+      if (hd.imageRatio) heroImg.style.setProperty('--hero-ratio', hd.imageRatio);
+      if (hd.imageRatioMobile) heroImg.style.setProperty('--hero-ratio-m', hd.imageRatioMobile);
+      if (hd.imagePosition) heroImg.style.objectPosition = hd.imagePosition;
+      hero.prepend(heroImg);
+    };
+    heroImg.src = `images/courses/${encodeURIComponent(course.id)}.jpg`;
+    }
+
+    const detail = (window.COURSE_DETAILS || {})[course.id];
+    if (detail) {
+      renderCourseDetail(document.getElementById('content'), course, detail);
+      // 관리자 페이지(공지사항)에서 등록한 공지를 불러와 함께 표시
+      Store.listNotices(course.id)
+        .then(list => { if (list.length) renderCourseNotices(document.getElementById('content'), detail, list); })
+        .catch(err => console.error(err));
+    } else {
+    const pending = '<p class="placeholder">준비 중입니다.</p>';
+    document.getElementById('content').innerHTML = `
+      <section class="card course-head">
+        <p class="eyebrow">교과목</p>
+        <h1>${escapeHtml(course.name)}</h1>
+        ${course.subtitle || course.code ? `<p class="sub">${[course.subtitle, course.code].filter(Boolean).map(escapeHtml).join(' · ')}</p>` : ''}      </section>
+
+      <section class="card course-sec">
+        <h2>강의 소개</h2>
+        ${course.description ? `<p>${escapeHtml(course.description)}</p>` : pending}
+      </section>
+
+      <div class="course-grid">
+        <section class="card course-sec">
+          <h2>공지사항</h2>
+          ${pending}
+        </section>
+        <section class="card course-sec">
+          <h2>강의자료</h2>
+          ${pending}
+        </section>
+      </div>
+
+      <p class="foot"><a href="index.html">← 홈으로</a></p>`;
+    }
+
+    // 인쇄·PDF 저장: 접힌 항목(주차, 평가 방법, 자주 묻는 질문)을 모두 펼쳐서 인쇄합니다.
+    // 주소 끝에 &print=1 을 붙여 열면 처음부터 모두 펼쳐집니다.
+    const openAll = () => { window.__printAll = true; document.querySelectorAll('details').forEach(d => { d.removeAttribute('name'); d.open = true; }); };
+    window.addEventListener('afterprint', () => { window.__printAll = false; });
+    window.addEventListener('beforeprint', openAll);
+    if (new URLSearchParams(location.search).has('print')) openAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>강의 홈페이지</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+    <section class="hero card">
+      <h1 id="title"></h1>
+      <div class="course-links" id="courseLinks"></div>
+      <p class="sub" id="welcome" hidden></p>
+      <div class="actions" id="actions" hidden></div>
+    </section>
+
+    <section class="card profile" id="profile"></section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    document.title = SITE_CONFIG.siteName;
+    document.getElementById('title').textContent = '개설 교과목';
+    const sessionReady = renderNav();
+    // 담당 교과목 바로가기 (config.js의 courses 순서대로 표시)
+    document.getElementById('courseLinks').innerHTML = SITE_CONFIG.courses.map(c =>
+      `<a class="course-link" href="course.html?id=${encodeURIComponent(c.id)}">
+        ${c.semester || c.credits ? `<span class="cl-chips">${c.semester ? `<span class="cl-chip sem">${escapeHtml(c.semester)}</span>` : ''}${c.credits ? `<span class="cl-chip cr">${escapeHtml(c.credits)}</span>` : ''}</span>` : ''}
+        <span class="cl-name">${escapeHtml(c.name)}</span>
+        ${c.code ? `<span class="cl-code">${escapeHtml(c.code)}</span>` : ''}
+        <dl class="cl-info">${[
+          ['시간', c.time], ['장소', c.place], ['대상', c.target],
+        ].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
+        <span class="cl-go">강의 보기 →</span>
+      </a>`).join('');
+    const p = SITE_CONFIG.instructor;
+    document.getElementById('profile').innerHTML = `
+      <div class="profile-head">
+        ${p.photo ? `<img class="profile-photo" src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}">` : ''}
+        <div class="profile-text">
+        <h2>${escapeHtml(p.name)}</h2>
+        <p class="affil">${escapeHtml(p.affiliation)}</p>
+        <p class="research"><strong>연구분야</strong><span>${escapeHtml(p.research)}</span></p>
+        <p class="research"><strong>담당교과목</strong><span>${escapeHtml(courseNames().join(', '))}</span></p>
+        </div>
+      </div>
+      <dl class="profile-info">
+        <div><dt>이메일</dt><dd><a href="mailto:${escapeHtml(p.email)}">${escapeHtml(p.email)}</a></dd></div>
+        <div><dt>연구실</dt><dd>${escapeHtml(p.office)}</dd></div>
+        <div><dt>면담 시간</dt><dd>${escapeHtml(p.officeHours)}</dd></div>
+      </dl>`;
+    sessionReady.then(s => {
+      const welcome = document.getElementById('welcome'), actions = document.getElementById('actions');
+      if (s && s.role === 'student') {
+        const m = s.member;
+        const ok = approvedCoursesOf(m), wait = pendingCoursesOf(m);
+        welcome.innerHTML = `${escapeHtml(m.name)}님 환영합니다.<br>수강 교과목: ` + (ok.map(courseTag).join(' ') || '없음') +
+          (wait.length ? `<br>승인 대기: ${wait.map(escapeHtml).join(', ')}` : '');
+        welcome.hidden = false;
+      } else if (s && s.role === 'admin') {
+        welcome.textContent = '관리자로 로그인되어 있습니다.';
+        welcome.hidden = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+rules_version = '2';
+// 회원 정보 보안 규칙 — Firebase 콘솔 > Firestore Database > 규칙(Rules) 탭에 그대로 붙여 넣고 '게시'합니다.
+// 아래 관리자 이메일을 js/firebase-config.js 의 ADMIN_EMAILS 와 똑같이 바꿔 주세요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['jeeyesong@gmail.com'];
+    }
+    function isSelf(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /members/{uid} {
+      // 학생은 자기 정보만, 관리자는 모두 볼 수 있음
+      allow read: if isAdmin() || isSelf(uid);
+      // 학생은 자기 계정으로 '승인대기' 상태로만 가입 신청할 수 있음 (스스로 승인 불가)
+      // approvedCourses: 과목별 승인 목록 — 가입할 때는 비어 있어야 함
+      allow create: if isSelf(uid)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.approvedAt == null
+        && request.resource.data.approvedCourses.size() == 0;
+      // 승인·수정·삭제는 관리자만
+      allow update, delete: if isAdmin();
+    }
+
+    // 공지사항: 누구나 읽을 수 있고, 등록·수정·삭제는 관리자만
+    match /notices/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 그 밖의 데이터는 모두 막음
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

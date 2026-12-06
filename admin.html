@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>관리자 모드 · 회원관리</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+
+    <!-- 관리자 로그인 / 최초 비밀번호 설정 -->
+    <div class="card narrow" id="authBox" style="max-width:420px; display:none">
+      <h1 id="authTitle">관리자 로그인</h1>
+      <p class="sub" id="authSub"></p>
+      <div id="authMsg" class="msg"></div>
+      <form id="authForm">
+        <div class="field" id="emailField" style="display:none">
+          <label>관리자 이메일</label>
+          <input type="email" name="email" autocomplete="username">
+        </div>
+        <div class="field">
+          <label>관리자 비밀번호</label>
+          <input type="password" name="password" autocomplete="current-password" required>
+        </div>
+        <div class="field" id="pw2Field" style="display:none">
+          <label>비밀번호 확인</label>
+          <input type="password" name="password2" autocomplete="new-password">
+        </div>
+        <button class="btn block" type="submit" id="authBtn">로그인</button>
+      </form>
+    </div>
+
+    <!-- 회원관리 -->
+    <section id="adminBox" style="display:none">
+      <div class="admin-tabs">
+        <a href="admin.html" class="active">회원관리</a>
+        <a href="notices.html">공지사항</a>
+        <a href="images.html">이미지 생성</a>
+      </div>
+      <h1>회원관리</h1>
+      <p class="sub">학생이 신청한 수강 교과목을 과목별로 승인합니다. 한 과목이라도 승인되면 학생이 로그인할 수 있습니다.</p>
+      <div class="toolbar">
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-f="all">전체<span class="cnt" id="c-all"></span></button>
+          <button class="tab" data-f="pending">승인대기<span class="cnt" id="c-pending"></span></button>
+          <button class="tab" data-f="approved">승인완료<span class="cnt" id="c-approved"></span></button>
+        </div>
+        <input type="text" id="search" placeholder="성명·학과·학번·이메일 검색">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">번호</th>
+              <th>일시</th>
+              <th>성명</th>
+              <th>학과</th>
+              <th>학번</th>
+              <th>이메일</th>
+              <th>수강교과목 (과목별 승인)</th>
+              <th class="center">전체</th>
+              <th class="center">수정</th>
+              <th class="center">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- 수정 모달 -->
+  <div class="modal-bg" id="modal">
+    <div class="modal">
+      <h2>회원 정보 수정</h2>
+      <div id="editMsg" class="msg"></div>
+      <form id="editForm">
+        <div class="field"><label>성명</label><input type="text" name="name" required></div>
+        <div class="row">
+          <div class="field"><label>학과</label><input type="text" name="department" required></div>
+          <div class="field"><label>학번</label><input type="text" name="studentId" required></div>
+        </div>
+        <div class="field"><label>이메일</label><input type="email" name="email" required></div>
+        <div class="field">
+          <label>수강 교과목</label>
+          <div class="chk-grid" id="editCourses"></div>
+        </div>
+        <div class="field">
+          <label>승인된 교과목</label>
+          <div class="chk-grid" id="editApproved"></div>
+          <div class="hint">수강 교과목 중 실제로 수강하는 과목에 체크합니다.</div>
+        </div>
+        <div class="btns">
+          <button type="button" class="btn gray" id="cancelEdit">취소</button>
+          <button type="submit" class="btn">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const sessionReady = renderNav();
+    const $ = id => document.getElementById(id);
+    let filter = 'all';
+    let editingId = null;
+    let members = [];   // 서버(또는 브라우저)에서 불러온 회원 목록
+    const fb = Store.mode === 'firebase';
+
+    // ---------- 관리자 인증 ----------
+    async function initAuth() {
+      const s = await sessionReady;
+      if (s && s.role === 'admin') { $('authBox').style.display = 'none'; $('adminBox').style.display = ''; await reload(); return; }
+      $('authBox').style.display = '';
+      if (fb) {
+        $('emailField').style.display = '';
+        $('authSub').textContent = 'Firebase에 등록한 관리자 이메일과 비밀번호로 로그인합니다.';
+      } else if (Store.adminNeedsSetup()) {
+        $('authTitle').textContent = '관리자 비밀번호 설정';
+        $('authSub').textContent = '처음 사용하시는군요. 관리자 비밀번호를 설정해 주세요. (8자 이상)';
+        $('pw2Field').style.display = '';
+        $('authBtn').textContent = '설정하고 시작하기';
+      }
+      if (!fb) $('authSub').textContent += ' ※ 시험 모드: 회원 정보가 이 브라우저에만 저장됩니다.';
+    }
+
+    $('authForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = e.target;
+      const err = t => { $('authMsg').className = 'msg show error'; $('authMsg').textContent = t; };
+      try {
+        if (!fb && Store.adminNeedsSetup()) {
+          if (f.password.value.length < 8) return err('비밀번호는 8자 이상이어야 합니다.');
+          if (f.password.value !== f.password2.value) return err('비밀번호 확인이 일치하지 않습니다.');
+          await Store.createAdmin(f.password.value);
+        }
+        await Store.loginAdmin(f.email.value, f.password.value);
+        location.reload();
+      } catch (x) { err(x.message); }
+    });
+
+    // ---------- 회원 테이블 ----------
+    async function reload() {
+      try { members = await Store.listMembers(); }
+      catch (x) { members = []; $('tbody').innerHTML = `<tr><td colspan="10" class="empty">${escapeHtml(x.message)}</td></tr>`; return; }
+      render();
+    }
+    const getMember = id => members.find(m => m.id === id) || null;
+    function render() {
+      const all = members.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      $('c-all').textContent = all.length;
+      // 승인대기: 아직 승인하지 않은 과목이 있는 회원 / 승인완료: 신청한 과목이 모두 승인된 회원
+      const state = m => pendingCoursesOf(m).length ? 'pending' : 'approved';
+      $('c-pending').textContent = all.filter(m => state(m) === 'pending').length;
+      $('c-approved').textContent = all.filter(m => state(m) === 'approved').length;
+
+      const q = $('search').value.trim().toLowerCase();
+      const rows = all.filter(m =>
+        (filter === 'all' || state(m) === filter) &&
+        (!q || [m.name, m.department, m.studentId, m.email].join(' ').toLowerCase().includes(q))
+      );
+
+      if (rows.length === 0) {
+        $('tbody').innerHTML = `<tr><td colspan="10" class="empty">해당하는 회원이 없습니다.</td></tr>`;
+        return;
+      }
+      $('tbody').innerHTML = rows.map((m, i) => `
+        <tr>
+          <td class="center">${rows.length - i}</td>
+          <td>${formatDateTime(m.createdAt)}</td>
+          <td><strong>${escapeHtml(m.name)}</strong></td>
+          <td>${escapeHtml(m.department)}</td>
+          <td>${escapeHtml(m.studentId)}</td>
+          <td>${escapeHtml(m.email)}</td>
+          <td class="courses">${(() => { const ok = approvedCoursesOf(m); return m.courses.map(c => ok.includes(c)
+            ? `<div class="ac-row">${courseTag(c)}<span class="badge approved">승인</span><button class="btn small amber" data-act="c-off" data-c="${escapeHtml(c)}" data-id="${m.id}">취소</button></div>`
+            : `<div class="ac-row">${courseTag(c)}<span class="badge pending">대기</span><button class="btn small green" data-act="c-on" data-c="${escapeHtml(c)}" data-id="${m.id}">승인</button></div>`).join(''); })()}</td>
+          <td class="center">
+            ${pendingCoursesOf(m).length
+              ? `<button class="btn small green" data-act="approve" data-id="${m.id}">모두 승인</button>`
+              : `<span class="badge approved">승인완료</span> <button class="btn small amber" data-act="unapprove" data-id="${m.id}">모두 취소</button>`}
+          </td>
+          <td class="center"><button class="btn small gray" data-act="edit" data-id="${m.id}">수정</button></td>
+          <td class="center"><button class="btn small red" data-act="delete" data-id="${m.id}">삭제</button></td>
+        </tr>`).join('');
+    }
+
+    $('tbody').addEventListener('click', async e => {
+      const b = e.target.closest('button[data-act]');
+      if (!b) return;
+      const m = getMember(b.dataset.id);
+      if (!m) return render();
+      try {
+        switch (b.dataset.act) {
+          case 'approve':
+            b.disabled = true; await Store.setApproval(m, true); break;
+          case 'unapprove':
+            if (!confirm(`${m.name} 님의 모든 과목 승인을 취소하시겠습니까?\n승인된 과목이 없으면 로그인할 수 없습니다.`)) return;
+            await Store.setApproval(m, false); break;
+          case 'c-on':
+            b.disabled = true; await Store.setCourseApproval(m, b.dataset.c, true); break;
+          case 'c-off':
+            if (!confirm(`${m.name} 님의 '${b.dataset.c}' 승인을 취소하시겠습니까?`)) return;
+            await Store.setCourseApproval(m, b.dataset.c, false); break;
+          case 'edit':
+            openEdit(m); return;
+          case 'delete':
+            if (!confirm(`${m.name} (${m.email}) 회원을 삭제하시겠습니까?\n삭제 후에는 되돌릴 수 없습니다.`)) return;
+            await Store.deleteMember(m.id); break;
+        }
+      } catch (x) { alert(x.message); }
+      await reload();
+    });
+
+    $('tabs').addEventListener('click', e => {
+      const t = e.target.closest('.tab');
+      if (!t) return;
+      document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+      filter = t.dataset.f;
+      render();
+    });
+    $('search').addEventListener('input', render);
+
+    // ---------- 수정 모달 ----------
+    const ef = $('editForm');
+
+    function openEdit(m) {
+      editingId = m.id;
+      for (const k of ['name', 'department', 'studentId', 'email']) ef[k].value = m[k];
+      // Firebase 모드에서는 로그인 이메일을 바꿀 수 없음
+      ef.email.readOnly = fb;
+      ef.email.title = fb ? '로그인 이메일은 바꿀 수 없습니다.' : '';
+      courseCheckboxes($('editCourses'), m.courses);
+      // 설정 목록에 없는 기존 과목도 유지
+      m.courses.filter(c => !courseNames().includes(c)).forEach(c => {
+        $('editCourses').insertAdjacentHTML('beforeend',
+          `<label class="chk"><input type="checkbox" name="courses" value="${escapeHtml(c)}" checked><span>${escapeHtml(c)}</span></label>`);
+      });
+      // 승인된 교과목 체크 (신청 과목 + 설정 목록 과목)
+      const ok = approvedCoursesOf(m);
+      $('editApproved').innerHTML = [...new Set(courseNames().concat(m.courses))].map(c =>
+        `<label class="chk"><input type="checkbox" name="approved" value="${escapeHtml(c)}" ${ok.includes(c) ? 'checked' : ''}><span>${escapeHtml(c)}</span></label>`).join('');
+      $('editMsg').className = 'msg';
+      $('modal').classList.add('show');
+    }
+    function closeEdit() { $('modal').classList.remove('show'); editingId = null; }
+    $('cancelEdit').addEventListener('click', closeEdit);
+    $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeEdit(); });
+
+    ef.addEventListener('submit', async e => {
+      e.preventDefault();
+      const err = t => { $('editMsg').className = 'msg show error'; $('editMsg').textContent = t; };
+      const fields = {};
+      for (const k of ['name', 'department', 'studentId', 'email']) {
+        fields[k] = ef[k].value.trim();
+        if (!fields[k]) return err('모든 항목을 입력해 주세요.');
+      }
+      fields.courses = checkedCourses($('editCourses'));
+      if (fields.courses.length === 0) return err('수강 교과목을 1개 이상 선택해 주세요.');
+      try {
+        // 승인된 과목은 수강 교과목 안에서만 인정
+        const approved = Array.from($('editApproved').querySelectorAll('input[name=approved]:checked'), i => i.value);
+        const extra = approved.filter(c => !fields.courses.includes(c));
+        if (extra.length) return err(`승인한 과목은 수강 교과목에도 체크해 주세요: ${extra.join(', ')}`);
+        await Store.updateMember(editingId, { ...fields, ...approvalFields({ ...getMember(editingId), ...fields }, approved) });
+        closeEdit();
+        await reload();
+      } catch (x) { err(x.message); }
+    });
+
+    initAuth();
+  </script>
+</body>
+</html>

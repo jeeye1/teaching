@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>관리자 모드 · 이미지 생성</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+
+    <div class="card narrow" id="denyBox" style="max-width:420px; display:none">
+      <h1>관리자 전용</h1>
+      <p class="sub">이미지 생성은 관리자로 로그인해야 사용할 수 있습니다.</p>
+      <a class="btn block" href="admin.html">관리자 로그인</a>
+    </div>
+
+    <section id="genBox" style="display:none">
+      <div class="admin-tabs">
+        <a href="admin.html">회원관리</a>
+        <a href="notices.html">공지사항</a>
+        <a href="images.html" class="active">이미지 생성</a>
+      </div>
+      <h1>이미지 생성</h1>
+      <p class="sub">OpenAI 이미지 생성 API로 강의 페이지에 쓸 이미지를 만듭니다. 생성할 때마다 OpenAI 계정에 사용료가 청구됩니다.</p>
+
+      <div class="ig-grid">
+        <!-- 설정 -->
+        <div class="card ig-card">
+          <h2>설정</h2>
+          <div id="setMsg" class="msg"></div>
+
+          <div class="field">
+            <label>OpenAI API 키</label>
+            <div class="ig-key">
+              <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" spellcheck="false">
+              <button type="button" class="btn small gray" id="toggleKey">보기</button>
+            </div>
+            <label class="chk-inline"><input type="checkbox" id="rememberKey" checked> 이 브라우저에 기억하기</label>
+            <div class="hint">키는 이 브라우저에만 저장되고, 홈페이지 파일이나 GitHub·Firebase에는 올라가지 않습니다. 공용 컴퓨터에서는 '기억하기'를 끄세요.</div>
+            <div class="hint" id="keyState"></div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>모델</label>
+              <input type="text" id="model" list="modelList" spellcheck="false">
+              <datalist id="modelList">
+                <option value="gpt-image-2.5-flare">빠르고 저렴한 일반 생성</option>
+                <option value="gpt-image-2.5-sunburst">고품질·세밀한 작업</option>
+                <option value="gpt-image-2"></option>
+              </datalist>
+            </div>
+            <div class="field">
+              <label>품질</label>
+              <select id="quality">
+                <option value="low">낮음 (저렴, 빠름)</option>
+                <option value="medium">보통</option>
+                <option value="high">높음 (비쌈)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>크기</label>
+            <select id="size">
+              <option value="1536x512">과목 배너 1536×512 (3:1, 잘림 없음)</option>
+              <option value="1536x1024">가로형 1536×1024</option>
+              <option value="1024x1024">정사각형 1024×1024</option>
+              <option value="1024x1536">세로형 1024×1536</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>이미지 스타일</label>
+            <div class="ig-styles" id="styles"></div>
+          </div>
+          <div class="field">
+            <label>스타일 설명 <span class="hint" style="display:inline">(직접 고쳐 쓸 수 있습니다)</span></label>
+            <textarea id="styleText" rows="4"></textarea>
+            <label class="chk-inline"><input type="checkbox" id="noText" checked> 이미지 안에 글자·로고 넣지 않기</label>
+          </div>
+
+          <div class="btns-row">
+            <button type="button" class="btn" id="saveSettings">설정 저장</button>
+            <button type="button" class="btn red" id="clearKey">API 키 지우기</button>
+          </div>
+        </div>
+
+        <!-- 생성 -->
+        <div class="card ig-card">
+          <h2>만들기</h2>
+          <div id="genMsg" class="msg"></div>
+          <div class="field">
+            <label>어디에 쓸 이미지인가요?</label>
+            <select id="target"></select>
+            <div class="hint" id="targetHint"></div>
+          </div>
+          <div class="field">
+            <label>내용 (무엇을 그릴지)</label>
+            <textarea id="prompt" rows="5" placeholder="예: 경복궁 앞에서 한복을 입고 이야기를 나누는 여러 나라 유학생들"></textarea>
+            <button type="button" class="btn small gray" id="draft" style="margin-top:6px">과목 소개로 초안 만들기</button>
+          </div>
+          <details class="ig-final">
+            <summary>실제로 보내는 문장 보기</summary>
+            <pre id="finalPrompt"></pre>
+          </details>
+          <button type="button" class="btn block" id="generate">이미지 생성</button>
+
+          <div class="ig-result" id="result" hidden>
+            <img id="resultImg" alt="생성된 이미지">
+            <div class="btns-row">
+              <button type="button" class="btn green" id="saveFile">파일로 저장</button>
+              <button type="button" class="btn gray" id="again">다시 생성</button>
+            </div>
+            <div class="hint" id="saveHint"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card ig-card" id="historyBox" hidden>
+        <h2>이번에 만든 이미지</h2>
+        <div class="hint">페이지를 닫으면 사라집니다. 쓸 이미지는 '파일로 저장'하세요.</div>
+        <div class="ig-history" id="history"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/courses/korean-society.js"></script>
+  <script src="js/courses/korean-culture.js"></script>
+  <script src="js/courses/gks-career.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const KEY_NAME = 'openai_api_key';
+    const SET_NAME = 'imagegen_settings';
+
+    // 스타일 미리 설정 (이미지 모델은 영어 설명을 가장 잘 따릅니다)
+    const STYLES = [
+      { id: 'mix', label: '실사 + 일러스트', text: 'A blend of photorealistic and illustrated styles: realistic photographic subjects, textures and natural lighting combined with clean hand-drawn illustration elements and soft graphic shapes. Warm, calm editorial look.' },
+      { id: 'photo', label: '실사', text: 'Photorealistic image, natural light, high detail, shallow depth of field, professional documentary photography.' },
+      { id: 'illust', label: '일러스트', text: 'Clean modern digital illustration, soft pastel color palette, simple shapes, gentle shading, friendly and calm mood.' },
+      { id: 'water', label: '수채화', text: 'Soft watercolor painting, gentle color washes, visible paper texture, light and airy mood.' },
+      { id: 'flat', label: '플랫 벡터', text: 'Flat vector illustration, minimal details, bold simple shapes, limited harmonious color palette, no gradients.' },
+      { id: 'minhwa', label: '민화풍', text: 'Inspired by Korean traditional folk painting (minhwa): flat perspective, muted natural mineral pigments, ink outlines, hanji paper texture, with a contemporary touch.' },
+      { id: 'custom', label: '직접 입력', text: '' },
+    ];
+    // gpt-image-1 계열은 2026년 10월 23일에 종료되어, 저장된 설정에 남아 있으면 새 기본 모델로 바꿉니다.
+    const RETIRED = ['gpt-image-1', 'gpt-image-1-mini', 'dall-e-2', 'dall-e-3'];
+    const DEFAULTS = { model: 'gpt-image-2.5-flare', quality: 'medium', size: '1536x512', style: 'mix', styleText: STYLES[0].text, noText: true, custom: '' };
+
+    const loadSettings = () => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SET_NAME) || '{}') }; } catch { return { ...DEFAULTS }; } };
+    let settings = loadSettings();
+    if (!settings.model || RETIRED.includes(settings.model)) settings.model = DEFAULTS.model;
+    const getKey = () => sessionStorage.getItem(KEY_NAME) || localStorage.getItem(KEY_NAME) || '';
+    const show = (box, type, text) => { box.className = `msg show ${type}`; box.textContent = text; };
+
+    // ---------- 관리자 확인 ----------
+    renderNav().then(s => {
+      if (!(s && s.role === 'admin')) { $('denyBox').style.display = ''; return; }
+      $('genBox').style.display = '';
+      init();
+    });
+
+    function init() {
+      // 설정 채우기
+      $('apiKey').value = getKey();
+      $('rememberKey').checked = !sessionStorage.getItem(KEY_NAME);
+      $('model').value = settings.model;
+      $('quality').value = settings.quality;
+      $('size').value = settings.size;
+      $('noText').checked = settings.noText;
+      $('styles').innerHTML = STYLES.map(s =>
+        `<button type="button" class="ig-style" data-s="${s.id}">${escapeHtml(s.label)}</button>`).join('');
+      pickStyle(settings.style, settings.styleText);
+      keyState();
+
+      // 대상: 과목 대표 이미지 + 기타
+      $('target').innerHTML = SITE_CONFIG.courses.map(c =>
+        `<option value="${escapeHtml(c.id)}">과목 대표 이미지 · ${escapeHtml(c.name)}</option>`).join('') +
+        '<option value="">기타 (자유롭게 쓰기)</option>';
+      targetHint();
+      updateFinal();
+    }
+
+    // ---------- 스타일 ----------
+    function pickStyle(id, text) {
+      settings.style = id;
+      document.querySelectorAll('.ig-style').forEach(b => b.classList.toggle('active', b.dataset.s === id));
+      const preset = STYLES.find(s => s.id === id);
+      $('styleText').value = text != null ? text : (id === 'custom' ? settings.custom : preset.text);
+      updateFinal();
+    }
+    $('styles').addEventListener('click', e => {
+      const b = e.target.closest('.ig-style');
+      if (b) pickStyle(b.dataset.s);
+    });
+    $('styleText').addEventListener('input', () => {
+      // 미리 설정을 고치면 '직접 입력'으로 바뀜
+      const preset = STYLES.find(s => s.id === settings.style);
+      if (settings.style !== 'custom' && $('styleText').value !== preset.text) {
+        settings.style = 'custom';
+        document.querySelectorAll('.ig-style').forEach(b => b.classList.toggle('active', b.dataset.s === 'custom'));
+      }
+      if (settings.style === 'custom') settings.custom = $('styleText').value;
+      updateFinal();
+    });
+    ['prompt', 'noText'].forEach(id => $(id).addEventListener('input', updateFinal));
+
+    function finalPrompt() {
+      const parts = [$('prompt').value.trim()];
+      const st = $('styleText').value.trim();
+      if (st) parts.push(`Style: ${st}`);
+      if ($('noText').checked) parts.push('Do not include any text, letters, captions, logos or watermarks in the image.');
+      return parts.filter(Boolean).join('\n\n');
+    }
+    function updateFinal() { $('finalPrompt').textContent = finalPrompt(); }
+
+    // ---------- 설정 저장 / 키 ----------
+    function keyState() {
+      const k = getKey();
+      $('keyState').textContent = k ? `저장된 키: ${k.slice(0, 3)}…${k.slice(-4)} (${localStorage.getItem(KEY_NAME) ? '이 브라우저에 기억됨' : '창을 닫으면 지워짐'})` : '저장된 키가 없습니다.';
+    }
+    function saveKey() {
+      const k = $('apiKey').value.trim();
+      localStorage.removeItem(KEY_NAME); sessionStorage.removeItem(KEY_NAME);
+      if (k) ($('rememberKey').checked ? localStorage : sessionStorage).setItem(KEY_NAME, k);
+      keyState();
+    }
+    $('saveSettings').addEventListener('click', () => {
+      settings = { ...settings, model: $('model').value.trim() || DEFAULTS.model, quality: $('quality').value, size: $('size').value,
+        styleText: $('styleText').value, noText: $('noText').checked };
+      localStorage.setItem(SET_NAME, JSON.stringify(settings));
+      saveKey();
+      show($('setMsg'), 'ok', '설정을 저장했습니다.');
+    });
+    $('clearKey').addEventListener('click', () => {
+      if (!confirm('이 브라우저에 저장된 OpenAI API 키를 지우시겠습니까?')) return;
+      localStorage.removeItem(KEY_NAME); sessionStorage.removeItem(KEY_NAME);
+      $('apiKey').value = ''; keyState();
+      show($('setMsg'), 'ok', 'API 키를 지웠습니다.');
+    });
+    $('toggleKey').addEventListener('click', () => {
+      const i = $('apiKey'); const hidden = i.type === 'password';
+      i.type = hidden ? 'text' : 'password'; $('toggleKey').textContent = hidden ? '숨기기' : '보기';
+    });
+
+    // ---------- 대상 / 초안 ----------
+    const fileNameFor = t => t ? `${t}.jpg` : `image-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.jpg`;
+    function targetHint() {
+      const t = $('target').value;
+      $('targetHint').textContent = t
+        ? `저장할 때 images/courses 폴더에 ${fileNameFor(t)} 로 저장하면 과목 페이지 맨 위에 자동으로 나타납니다.`
+        : '원하는 곳에 저장해서 쓰세요.';
+    }
+    $('target').addEventListener('change', targetHint);
+    $('draft').addEventListener('click', () => {
+      const t = $('target').value;
+      const c = courseById(t);
+      if (!c) { show($('genMsg'), 'error', '과목을 고르면 그 과목 소개로 초안을 만들 수 있습니다.'); return; }
+      const d = (window.COURSE_DETAILS || {})[c.id];
+      const desc = d && d.hero && d.hero.description ? d.hero.description : '';
+      $('prompt').value = `대학 강의 "${c.name}" 홈페이지 맨 위에 넣을 가로형 대표 이미지. 다양한 나라에서 온 유학생들이 함께 배우는 분위기.` +
+        (desc ? `\n강의 소개: ${desc}` : '');
+      updateFinal();
+    });
+
+    // ---------- 생성 ----------
+    let current = null;   // { url, blob, name }
+    async function generate() {
+      const key = $('apiKey').value.trim() || getKey();
+      if (!key) return show($('genMsg'), 'error', '먼저 OpenAI API 키를 입력해 주세요.');
+      if (!$('prompt').value.trim()) return show($('genMsg'), 'error', '무엇을 그릴지 내용을 입력해 주세요.');
+      if ($('apiKey').value.trim() && $('apiKey').value.trim() !== getKey()) saveKey();
+
+      const btn = $('generate');
+      btn.disabled = true; btn.textContent = '생성 중… (최대 1~2분)';
+      $('again').disabled = true;
+      $('genMsg').className = 'msg';
+      try {
+        const res = await fetch('https://api.openai.com/v1/images/generations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+          body: JSON.stringify({
+            model: $('model').value.trim() || DEFAULTS.model,
+            prompt: finalPrompt(),
+            size: $('size').value,
+            quality: $('quality').value,
+            n: 1,
+            output_format: 'jpeg',
+            output_compression: 85,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const m = (data.error && data.error.message) || `요청 실패 (${res.status})`;
+          if (res.status === 401) throw new Error(`API 키가 올바르지 않습니다. (${m})`);
+          if (/does not exist|model/i.test(m) && /not exist|access|verif/i.test(m))
+            throw new Error(`${m}\n→ 모델 이름을 확인하거나(예: gpt-image-2.5-flare), OpenAI 콘솔에서 조직 인증(Organization Verification)을 마쳤는지 확인해 주세요.`);
+          throw new Error(m);
+        }
+        const item = data.data && data.data[0];
+        if (!item || !item.b64_json) throw new Error('이미지를 받지 못했습니다.');
+        const bin = atob(item.b64_json);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = new Blob([bytes], { type: 'image/jpeg' });
+        current = { url: URL.createObjectURL(blob), blob, name: fileNameFor($('target').value) };
+        showResult(current);
+        addHistory(current);
+        show($('genMsg'), 'ok', '이미지를 만들었습니다.');
+      } catch (x) {
+        show($('genMsg'), 'error', x.message === 'Failed to fetch' ? 'OpenAI에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.' : x.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '이미지 생성';
+        $('again').disabled = false;
+      }
+    }
+    function showResult(r) {
+      $('resultImg').src = r.url;
+      $('result').hidden = false;
+      $('saveHint').textContent = `파일 이름: ${r.name}` + ($('target').value ? ' → images/courses 폴더에 저장하세요.' : '');
+    }
+    function addHistory(r) {
+      $('historyBox').hidden = false;
+      const img = document.createElement('img');
+      img.src = r.url; img.title = '눌러서 다시 보기';
+      img.addEventListener('click', () => { current = r; showResult(r); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      $('history').prepend(img);
+    }
+    $('generate').addEventListener('click', generate);
+    $('again').addEventListener('click', generate);
+
+    // 저장: 크롬·엣지는 저장할 폴더를 고를 수 있고, 그 밖의 브라우저는 '다운로드' 폴더로 내려받습니다.
+    $('saveFile').addEventListener('click', async () => {
+      if (!current) return;
+      if (window.showSaveFilePicker) {
+        try {
+          const h = await showSaveFilePicker({ suggestedName: current.name, types: [{ description: 'JPEG 이미지', accept: { 'image/jpeg': ['.jpg'] } }] });
+          const w = await h.createWritable(); await w.write(current.blob); await w.close();
+          show($('genMsg'), 'ok', `${h.name} 로 저장했습니다.`);
+        } catch (x) { if (x.name !== 'AbortError') show($('genMsg'), 'error', x.message); }
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = current.url; a.download = current.name; a.click();
+    });
+  </script>
+</body>
+</html>

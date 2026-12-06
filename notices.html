@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>관리자 모드 · 공지사항</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+
+    <div class="card narrow" id="denyBox" style="max-width:420px; display:none">
+      <h1>관리자 전용</h1>
+      <p class="sub">공지사항 등록은 관리자로 로그인해야 사용할 수 있습니다.</p>
+      <a class="btn block" href="admin.html">관리자 로그인</a>
+    </div>
+
+    <section id="ntBox" style="display:none">
+      <div class="admin-tabs">
+        <a href="admin.html">회원관리</a>
+        <a href="notices.html" class="active">공지사항</a>
+        <a href="images.html">이미지 생성</a>
+      </div>
+      <h1>공지사항</h1>
+      <p class="sub">과목을 골라 공지를 등록하면 그 과목 페이지의 '공지사항'에 표시됩니다. 공지사항은 회원이 아니어도 볼 수 있습니다.</p>
+      <div id="modeNote" class="msg"></div>
+
+      <div class="nt-grid">
+        <!-- 작성 -->
+        <div class="card nt-card">
+          <h2 id="formTitle">새 공지 등록</h2>
+          <div id="formMsg" class="msg"></div>
+          <form id="ntForm">
+            <div class="row">
+              <div class="field"><label>과목 <span class="req">*</span></label><select name="course" id="courseSel" required></select></div>
+              <div class="field"><label>날짜 <span class="req">*</span></label><input type="date" name="date" required></div>
+            </div>
+            <div class="field"><label>제목 <span class="req">*</span></label><input type="text" name="title" maxlength="100" required></div>
+            <div class="field">
+              <label>내용</label>
+              <textarea name="text" rows="6"></textarea>
+              <div class="hint">링크는 [보이는 글자](https://주소) 형식으로 적으면 됩니다.</div>
+            </div>
+            <label class="chk-inline"><input type="checkbox" name="pinned"> 맨 위에 고정</label>
+            <div class="btns-row nt-btns">
+              <button type="submit" class="btn" id="saveBtn">등록</button>
+              <button type="button" class="btn gray" id="cancelBtn" hidden>수정 취소</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 목록 -->
+        <div class="card nt-card">
+          <div class="nt-head">
+            <h2>등록된 공지</h2>
+            <select id="filterSel"></select>
+          </div>
+          <ul class="nt-list" id="list"></ul>
+          <div class="nt-copy">
+            <button type="button" class="btn small gray" id="copyBtn">과목 파일에 붙여 넣을 코드 복사</button>
+            <div class="hint">위 목록에서 고른 과목의 공지를 코드로 복사합니다. 과목 파일(js/courses/과목id.js)의 <code>notices: [ ]</code> 안에 붙여 넣으면, 이 브라우저가 아닌 곳에서도 보입니다.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const sessionReady = renderNav();
+    const $ = id => document.getElementById(id);
+    const f = $('ntForm');
+    const courses = SITE_CONFIG.courses;
+    const courseName = id => (courses.find(c => c.id === id) || {}).name || id;
+    let notices = [];
+    let editingId = null;
+
+    const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const opts = courses.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+    $('courseSel').innerHTML = opts;
+    $('filterSel').innerHTML = opts;
+
+    sessionReady.then(async s => {
+      if (!(s && s.role === 'admin')) { $('denyBox').style.display = ''; return; }
+      $('ntBox').style.display = '';
+      if (Store.mode !== 'firebase') {
+        $('modeNote').className = 'msg show warn';
+        $('modeNote').textContent = '※ 시험 모드: 여기서 등록한 공지는 이 브라우저에서만 보입니다. 학생들에게도 보이게 하려면 Firebase를 연결하거나, 아래 \'코드 복사\'로 과목 파일에 붙여 넣어 주세요.';
+      }
+      resetForm();
+      await reload();
+    });
+
+    async function reload() {
+      try { notices = await Store.listNotices(); }
+      catch (x) { notices = []; $('list').innerHTML = `<li class="empty">${escapeHtml(x.message)}</li>`; return; }
+      render();
+    }
+
+    // 과목 페이지와 같은 순서: 고정 먼저, 그다음 최신 날짜
+    const sorted = list => list.slice().sort((a, b) => (!!b.pinned - !!a.pinned) || String(b.date).localeCompare(String(a.date)));
+
+    function render() {
+      const list = sorted(notices.filter(n => n.course === $('filterSel').value));
+      $('list').innerHTML = list.length ? list.map(n => `
+        <li class="${n.id === editingId ? 'editing' : ''}">
+          <div class="nt-meta">${n.pinned ? '<span class="pin">고정</span>' : ''}<span class="n-date">${escapeHtml(n.date)}</span></div>
+          <strong>${escapeHtml(n.title)}</strong>
+          ${n.text ? `<p>${escapeHtml(n.text)}</p>` : ''}
+          <div class="nt-act">
+            <button class="btn small gray" data-act="edit" data-id="${n.id}">수정</button>
+            <button class="btn small red" data-act="delete" data-id="${n.id}">삭제</button>
+          </div>
+        </li>`).join('') : '<li class="empty">등록된 공지가 없습니다.</li>';
+    }
+
+    function resetForm() {
+      editingId = null;
+      f.reset();
+      f.course.value = $('filterSel').value;
+      f.date.value = today();
+      $('formTitle').textContent = '새 공지 등록';
+      $('saveBtn').textContent = '등록';
+      $('cancelBtn').hidden = true;
+    }
+
+    const msg = (t, kind) => { $('formMsg').className = `msg show ${kind}`; $('formMsg').textContent = t; };
+
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!f.title.value.trim()) return msg('제목을 입력해 주세요.', 'error');
+      const wasEdit = !!editingId;
+      try {
+        await Store.saveNotice({ id: editingId, course: f.course.value, date: f.date.value, title: f.title.value, text: f.text.value, pinned: f.pinned.checked });
+        $('filterSel').value = f.course.value;
+        resetForm();
+        await reload();
+        msg(wasEdit ? '공지를 수정했습니다.' : '공지를 등록했습니다.', 'ok');
+      } catch (x) { msg(x.message, 'error'); }
+    });
+
+    $('cancelBtn').addEventListener('click', () => { resetForm(); render(); $('formMsg').className = 'msg'; });
+    $('filterSel').addEventListener('change', () => { if (!editingId) f.course.value = $('filterSel').value; render(); });
+
+    $('list').addEventListener('click', async e => {
+      const b = e.target.closest('button[data-act]');
+      if (!b) return;
+      const n = notices.find(x => x.id === b.dataset.id);
+      if (!n) return;
+      if (b.dataset.act === 'edit') {
+        editingId = n.id;
+        f.course.value = n.course; f.date.value = n.date; f.title.value = n.title; f.text.value = n.text || ''; f.pinned.checked = !!n.pinned;
+        $('formTitle').textContent = '공지 수정';
+        $('saveBtn').textContent = '수정 저장';
+        $('cancelBtn').hidden = false;
+        $('formMsg').className = 'msg';
+        render();
+        f.title.focus();
+        return;
+      }
+      if (!confirm(`'${n.title}' 공지를 삭제하시겠습니까?\n삭제 후에는 되돌릴 수 없습니다.`)) return;
+      try { await Store.deleteNotice(n.id); if (editingId === n.id) resetForm(); await reload(); }
+      catch (x) { alert(x.message); }
+    });
+
+    // 과목 파일(js/courses/과목id.js)의 notices 안에 붙여 넣을 코드
+    $('copyBtn').addEventListener('click', async () => {
+      const list = sorted(notices.filter(n => n.course === $('filterSel').value));
+      if (!list.length) return alert('이 과목에 등록된 공지가 없습니다.');
+      const J = JSON.stringify;
+      const code = list.map(n => `    { date: ${J(n.date)}, title: ${J(n.title)}, text: ${J(n.text || '')}, pinned: ${!!n.pinned} },`).join('\n');
+      try { await navigator.clipboard.writeText(code); alert(`'${courseName($('filterSel').value)}' 공지 ${list.length}개를 복사했습니다.\njs/courses/${$('filterSel').value}.js 의 notices: [ ] 안에 붙여 넣으세요.`); }
+      catch { prompt('아래 코드를 복사하세요.', code); }
+    });
+  </script>
+</body>
+</html>

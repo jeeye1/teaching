@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>강의 수강생 회원가입</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+    <div class="card narrow">
+      <h1>강의 수강생 회원가입</h1>
+      <p class="sub">GLKS206 세계속의 한국문화, GLKS208 한국사회의 이해, GLKS401 GKS융합전공 진로세미나 수업 수강생을 위한 강의 홈페이지입니다. 가입 신청 후 관리자 승인이 완료되면 로그인할 수 있습니다.</p>
+      <div id="msg" class="msg"></div>
+
+      <form id="form" novalidate>
+        <div class="field">
+          <label>성명 <span class="req">*</span></label>
+          <input type="text" name="name" required>
+          <div class="hint">출석부에 기재된 이름으로 적어 주세요.</div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>학과 <span class="req">*</span></label>
+            <input type="text" name="department" required>
+            <div class="hint">가입 승인을 위하여 정확하게 적어 주세요.</div>
+          </div>
+          <div class="field">
+            <label>학번 <span class="req">*</span></label>
+            <input type="text" name="studentId" required>
+            <div class="hint">가입 승인을 위하여 정확하게 적어 주세요.</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>이메일 <span class="req">*</span></label>
+          <input type="email" name="email" required>
+          <div class="hint">로그인 아이디로 사용됩니다.</div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>비밀번호 <span class="req">*</span></label>
+            <input type="password" name="password" autocomplete="new-password" required>
+            <div class="hint">8자 이상</div>
+          </div>
+          <div class="field">
+            <label>비밀번호 확인 <span class="req">*</span></label>
+            <input type="password" name="password2" autocomplete="new-password" required>
+          </div>
+        </div>
+        <div class="field">
+          <label>수강 교과목 <span class="req">*</span></label>
+          <div class="chk-grid" id="courses"></div>
+          <div class="hint">여러 과목을 선택할 수 있습니다.</div>
+        </div>
+        <button class="btn block" type="submit">가입 신청</button>
+      </form>
+      <p class="foot">이미 계정이 있나요? <a href="login.html">로그인</a></p>
+    </div>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    renderNav();
+    const form = document.getElementById('form');
+    const msg = document.getElementById('msg');
+    const coursesEl = document.getElementById('courses');
+    courseCheckboxes(coursesEl);
+
+
+    function show(type, text) {
+      msg.className = `msg show ${type}`;
+      msg.textContent = text;
+      msg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = form;
+      const data = {
+        name: f.name.value, department: f.department.value,
+        studentId: f.studentId.value, email: f.email.value,
+        password: f.password.value, courses: checkedCourses(coursesEl),
+      };
+      for (const k of ['name', 'department', 'studentId', 'email']) {
+        if (!data[k].trim()) return show('error', '필수 항목을 모두 입력해 주세요.');
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) return show('error', '이메일 형식을 확인해 주세요.');
+      if (data.password.length < 8) return show('error', '비밀번호는 8자 이상이어야 합니다.');
+      if (data.password !== f.password2.value) return show('error', '비밀번호 확인이 일치하지 않습니다.');
+      if (data.courses.length === 0) return show('error', '수강 교과목을 1개 이상 선택해 주세요.');
+      try {
+        await Store.register(data);
+        form.reset();
+        form.style.display = 'none';
+        show('ok', '가입 신청이 완료되었습니다. 관리자 승인 후 로그인할 수 있습니다.');
+      } catch (err) {
+        show('error', err.message);
+      }
+    });
+  </script>
+</body>
+</html>
