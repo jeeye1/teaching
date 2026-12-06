@@ -85,29 +85,10 @@ window.COURSE_DETAILS['gks-career'] = {
       { label: "서울시글로벌센터 취업 프로그램", url: "https://global.seoul.go.kr/hmpg/ecpr/prgm/prgmListPage.do?prgrm_se_cd=EM" },
     ],
     itemsTitle: "추천 공고",
-    // ※ 아래는 2026년 12월 6일 GSC Career 게시판의 공고로 만든 예시입니다. 학기 중 공고로 바꿔 주세요.
-    //   마감일이 본문 이미지에만 있는 공고는 deadline을 비워 두었습니다(목록에 계속 보임).
-    items: [
-      { source: "고려대 GSC", category: "Job Openings", title: "[유엔개발계획(UNDP) 서울정책센터] 2027년 상반기 인턴 모집 공고",
-        url: "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589882",
-        posted: "2026.12.01", deadline: "2027.01.01", note: "재무 행정 등 여러 분야의 인턴을 모집합니다. 지원 마감은 한국시간 1월 1일 오전 1시 59분입니다." },
-      { source: "고려대 GSC", category: "Job Openings", title: "[엘리스그룹] 중국어권 채용 담당자 인턴 모집",
-        url: "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1590030",
-        posted: "2026.12.03", note: "마감일은 원문에서 확인하세요." },
-      { source: "고려대 GSC", category: "Job Openings", title: "[플랜핏] 미국 콘텐츠 마케팅 파트타이머 채용 공고",
-        url: "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589967",
-        posted: "2026.12.03", note: "마감일은 원문에서 확인하세요." },
-      { source: "고려대 GSC", category: "Job Openings", title: "[레드브릭하우스] 외국인 유학생 채용공고",
-        url: "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589881",
-        posted: "2026.12.01", note: "마감일은 원문에서 확인하세요." },
-      { source: "고려대 GSC", category: "Job Openings", title: "[충청북도교육청] 원어민 러시아어보조교사 모집 공고",
-        url: "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589576",
-        posted: "2026.11.25", deadline: "2026.12.11", note: "지원서는 12월 10일(목)까지 GSC 이메일로 보내야 합니다." },
-      { source: "고려대 GSC", category: "Career-Related Programs", title: "한미일 미래협력 아이디어 챌린지 공모전 결선 참관 신청",
-        url: "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589652",
-        posted: "2026.11.27", deadline: "2026.12.09", note: "결선은 12월 9일(수) 14:00에 열립니다." },
-    ],
-    emptyText: "학기 중에 수업과 관련된 공고를 골라 이곳에 올립니다. 그 전에는 아래 최신 공고나 위 버튼으로 GSC 게시판을 확인하세요.",
+    // 특별히 추천하고 싶은 공고만 적습니다(한 줄 설명 note를 붙이면 좋습니다).
+    // 비어 있으면 '추천 공고' 제목은 숨겨지고 자동 수집 목록만 보입니다.
+    // 여기 올린 공고는 자동 수집 목록에서 빠지므로 두 번 나오지 않습니다.
+    items: [],
     // 최신 공고(자동): GitHub Actions가 매일 아침 7시에 GSC·서울시글로벌센터 목록을 읽어 data/jobs-feed.json 에 저장합니다.
     // limit: 보여 줄 개수. 이 항목을 지우면 자동 목록이 숨겨집니다.
     feed: { url: "data/jobs-feed.json", title: "최신 공고 (자동 수집)", limit: 10 },

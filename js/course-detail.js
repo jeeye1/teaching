@@ -208,8 +208,8 @@
           <a class="jb-title" href="${e(x.url)}" target="_blank" rel="noopener">${e(x.title)} <span class="ext">↗</span></a>
           <div class="jb-meta">${[x.posted && `게시 ${e(x.posted)}`, x.deadline && `마감 ${e(x.deadline)}`].filter(Boolean).join(' · ')}</div>
           ${x.note ? `<p class="jb-note">${e(x.note)}</p>` : ''}</li>`).join('')}</ul>`
-        : `<p class="jb-empty">${e(jb.emptyText || '지금 올라온 추천 공고가 없습니다. 위 버튼으로 최신 공고를 확인하세요.')}</p>`}
-      ${jb.feed ? `<div class="jb-feed" data-url="${e(jb.feed.url)}" data-limit="${Number(jb.feed.limit) || 10}"><h3>${e(jb.feed.title || '최신 공고')}</h3><p class="jb-empty">불러오는 중…</p></div>` : ''}
+        : jb.feed ? '' : `<p class="jb-empty">${e(jb.emptyText || '지금 올라온 추천 공고가 없습니다. 위 버튼으로 최신 공고를 확인하세요.')}</p>`}
+      ${jb.feed ? `<div class="jb-feed" data-url="${e(jb.feed.url)}" data-limit="${Number(jb.feed.limit) || 10}" data-exclude="${e((jb.items || []).map(x => x.url).join(' '))}"><h3>${e(jb.feed.title || '최신 공고')}</h3><p class="jb-empty">불러오는 중…</p></div>` : ''}
     </section>`;
   }
 
@@ -227,7 +227,9 @@
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(feed => {
         // 마감일이 지난 공고는 숨김 (수집 후 하루가 지나도 바로 반영)
-        const items = (feed.items || []).filter(x => !x.deadline || new Date(x.deadline + 'T00:00:00') >= today);
+        // 추천 공고에 이미 있는 공고는 빼고 보여 줌
+        const skip = new Set((box.dataset.exclude || '').split(' ').filter(Boolean));
+        const items = (feed.items || []).filter(x => !skip.has(x.url) && (!x.deadline || new Date(x.deadline + 'T00:00:00') >= today));
         const title = box.querySelector('h3').outerHTML;
         const upd = feed.updated ? `<p class="jb-upd">GSC Career·서울시글로벌센터 목록에서 자동으로 가져온 공고입니다. 마지막 갱신 ${e(feed.updated)}</p>` : '';
         if (!items.length) { box.innerHTML = `${title}${upd}<p class="jb-empty">지금 올라온 공고가 없습니다.</p>`; return; }
