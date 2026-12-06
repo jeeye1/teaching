@@ -37,13 +37,22 @@ try {
     if ($seen.ContainsKey($no)) { continue }   # 상단 고정 공지와 일반 목록에 두 번 나오는 글
     $seen[$no] = $true
     $posted = (Get-Text $tds[$tds.Count - 1]) -replace '\.', '-'
+    # D-DAY 칸 = 신청 마감(또는 행사일)까지 남은 날. D-5 → 5일 뒤, D+3 → 3일 전, D-DAY → 오늘
+    $deadline = ''
+    $dd = [regex]::Match((Get-Text $tds[3]), 'D\s*([-+])\s*(\d+)|D-DAY', 'IgnoreCase')
+    if ($dd.Success) {
+      $n = if ($dd.Groups[2].Success) { [int]$dd.Groups[2].Value } else { 0 }
+      if ($dd.Groups[1].Value -eq '+') { $n = -$n }
+      if ($n -lt 0) { continue }   # 마감이 지난 공고는 넣지 않음
+      $deadline = $today.AddDays($n).ToString('yyyy-MM-dd')
+    }
     [void]$items.Add([ordered]@{
       source   = '고려대 GSC'
       category = $gscCats[$cat]
       title    = Get-Text $a.Groups[2].Value
       url      = "$base`?mode=view&articleNo=$no"
       posted   = $posted
-      deadline = ''   # 목록의 D-DAY는 게시 기간이라 실제 마감일과 다를 수 있어 쓰지 않음
+      deadline = $deadline
     })
   }
 } catch { [void]$errors.Add("GSC: $($_.Exception.Message)") }

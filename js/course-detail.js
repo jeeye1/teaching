@@ -219,10 +219,11 @@
     if (!box) return;
     const limit = Number(box.dataset.limit) || 10;
     const today = new Date(); today.setHours(0, 0, 0, 0);
+    const dleft = s => { const n = Math.round((new Date(s + 'T00:00:00') - today) / 864e5); return n === 0 ? '오늘 마감' : `D-${n}`; };
     const li = x => `<li>
-      <div class="jb-top"><span class="jb-src">${e(x.source)}</span>${x.category ? `<span class="jb-cat">${e(x.category)}</span>` : ''}</div>
+      <div class="jb-top"><span class="jb-src">${e(x.source)}</span>${x.category ? `<span class="jb-cat">${e(x.category)}</span>` : ''}${x.deadline ? `<span class="jb-dl">${dleft(x.deadline)}</span>` : ''}</div>
       <a class="jb-title" href="${e(x.url)}" target="_blank" rel="noopener">${e(x.title)} <span class="ext">↗</span></a>
-      <div class="jb-meta">${[x.posted && `게시 ${e(x.posted)}`, x.deadline && `신청 마감 ${e(x.deadline)}`].filter(Boolean).join(' · ')}</div></li>`;
+      <div class="jb-meta">${[x.posted && `게시 ${e(x.posted)}`, x.deadline && `마감 ${e(x.deadline)}`].filter(Boolean).join(' · ')}</div></li>`;
     fetch(box.dataset.url, { cache: 'no-cache' })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(feed => {

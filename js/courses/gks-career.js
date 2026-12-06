@@ -91,7 +91,7 @@ window.COURSE_DETAILS['gks-career'] = {
     items: [],
     // 최신 공고(자동): GitHub Actions가 매일 아침 7시에 GSC·서울시글로벌센터 목록을 읽어 data/jobs-feed.json 에 저장합니다.
     // limit: 보여 줄 개수. 이 항목을 지우면 자동 목록이 숨겨집니다.
-    feed: { url: "data/jobs-feed.json", title: "최신 공고 (자동 수집)", limit: 10 },
+    feed: { url: "data/jobs-feed.json", title: "최신 공고", limit: 10 },
   },
 
   /* ---------- 강의 계획: 주차별 강의 계획 + 수업 달력 ----------
