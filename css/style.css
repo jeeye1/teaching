@@ -279,7 +279,10 @@ main.container { word-break: keep-all; overflow-wrap: break-word; }
 .jb-top:empty { display: none; }
 .jb-cat { font-size: 12px; font-weight: 600; color: #2b5bd7; background: #eef3ff; padding: 2px 8px; border-radius: 999px; }
 .jb-src { font-size: 12px; font-weight: 600; color: #374151; background: #f3f4f6; padding: 2px 8px; border-radius: 999px; }
-.jb-dl { font-size: 12px; font-weight: 700; color: #b45309; }
+/* D-day 배지: 기본(8일 이상) 초록, 7일 이내 주황, 3일 이내·오늘 빨강 */
+.jb-dl { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #047857; background: #ecfdf5; }
+.jb-dl.soon { color: #b45309; background: #fff7ed; }
+.jb-dl.urgent { color: #b91c1c; background: #fef2f2; }
 .jb-title { font-weight: 600; color: #111827; text-decoration: none; }
 .jb-title:hover { color: #2b5bd7; text-decoration: underline; }
 .jb-title .ext { font-size: 11px; color: #2b5bd7; }

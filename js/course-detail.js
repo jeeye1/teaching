@@ -196,15 +196,21 @@
   }
 
   // 인턴십·채용 공고 (과목 파일의 jobs). 마감일(deadline)이 지난 공고는 자동으로 숨김
+  // 마감까지 남은 날 배지: 3일 이내 빨강, 7일 이내 주황, 그 외 초록
+  function ddayBadge(n) {
+    const cls = n <= 3 ? ' urgent' : n <= 7 ? ' soon' : '';
+    return `<span class="jb-dl${cls}">${n === 0 ? '오늘 마감' : `D-${n}`}</span>`;
+  }
+
   function jobsHtml(jb) {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const day = s => { const m = String(s || '').match(/(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
     const items = (jb.items || []).filter(x => { const dl = day(x.deadline); return !dl || dl >= today; });
-    const dleft = s => { const dl = day(s); if (!dl) return ''; const n = Math.round((dl - today) / 864e5); return n === 0 ? '오늘 마감' : `D-${n}`; };
+    const dleft = s => { const dl = day(s); return dl ? ddayBadge(Math.round((dl - today) / 864e5)) : ''; };
     return `<section class="card c-sec" id="jobs"><h2>${e(jb.title)}</h2>${jb.lead ? `<p class="c-lead">${e(jb.lead)}</p>` : ''}
       <div class="jb-links">${(jb.links || []).map(l => `<a class="btn outline jb-link" href="${e(l.url)}" target="_blank" rel="noopener">${e(l.label)} <span class="ext">↗</span></a>`).join('')}</div>
       ${items.length ? `<h3>${e(jb.itemsTitle || '추천 공고')}</h3><ul class="jb-list">${items.map(x => `<li>
-          <div class="jb-top">${x.source ? `<span class="jb-src">${e(x.source)}</span>` : ''}${x.category ? `<span class="jb-cat">${e(x.category)}</span>` : ''}${x.deadline ? `<span class="jb-dl">${e(dleft(x.deadline))}</span>` : ''}</div>
+          <div class="jb-top">${x.source ? `<span class="jb-src">${e(x.source)}</span>` : ''}${x.category ? `<span class="jb-cat">${e(x.category)}</span>` : ''}${x.deadline ? dleft(x.deadline) : ''}</div>
           <a class="jb-title" href="${e(x.url)}" target="_blank" rel="noopener">${e(x.title)} <span class="ext">↗</span></a>
           <div class="jb-meta">${[x.posted && `게시 ${e(x.posted)}`, x.deadline && `마감 ${e(x.deadline)}`].filter(Boolean).join(' · ')}</div>
           ${x.note ? `<p class="jb-note">${e(x.note)}</p>` : ''}</li>`).join('')}</ul>`
@@ -219,9 +225,9 @@
     if (!box) return;
     const limit = Number(box.dataset.limit) || 10;
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const dleft = s => { const n = Math.round((new Date(s + 'T00:00:00') - today) / 864e5); return n === 0 ? '오늘 마감' : `D-${n}`; };
+    const dleft = s => ddayBadge(Math.round((new Date(s + 'T00:00:00') - today) / 864e5));
     const li = x => `<li>
-      <div class="jb-top"><span class="jb-src">${e(x.source)}</span>${x.category ? `<span class="jb-cat">${e(x.category)}</span>` : ''}${x.deadline ? `<span class="jb-dl">${dleft(x.deadline)}</span>` : ''}</div>
+      <div class="jb-top"><span class="jb-src">${e(x.source)}</span>${x.category ? `<span class="jb-cat">${e(x.category)}</span>` : ''}${x.deadline ? dleft(x.deadline) : ''}</div>
       <a class="jb-title" href="${e(x.url)}" target="_blank" rel="noopener">${e(x.title)} <span class="ext">↗</span></a>
       <div class="jb-meta">${[x.posted && `게시 ${e(x.posted)}`, x.deadline && `마감 ${e(x.deadline)}`].filter(Boolean).join(' · ')}</div></li>`;
     fetch(box.dataset.url, { cache: 'no-cache' })
