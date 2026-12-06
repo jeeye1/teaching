@@ -21,4 +21,4 @@ const ADMIN_EMAILS = [
 
 // 가입·승인 안내 메일을 보내는 Google Apps Script 웹 앱 주소 (apps-script/README.md 참고)
 // 비워 두면 메일을 보내지 않습니다.
-const MAIL_URL = '';
+const MAIL_URL = 'https://script.google.com/macros/s/AKfycbwR11LX1N9EYFAULaxkFYleml06wdspHZWitItzXNATZkDNcASCTXag1kSABd__RJsS/exec';
