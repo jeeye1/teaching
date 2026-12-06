@@ -295,7 +295,7 @@ async function renderNav() {
         <a role="menuitem" href="course.html?id=${encodeURIComponent(c.id)}" class="${onCourse && (here === c.id || (!here && c === SITE_CONFIG.courses[0])) ? 'current' : ''}">
           <span class="dd-name">${escapeHtml(c.name)}</span>${c.code ? `<span class="dd-code">${escapeHtml(c.code)}</span>` : ''}</a>`).join('')}
       </div></div>`;
-  const brand = `<div class="nav-left"><a href="index.html" class="brand"><img src="images/logo.png" alt="" class="brand-logo">${escapeHtml(SITE_CONFIG.siteName)}</a>${menu}</div>`;
+  const brand = `<div class="nav-left"><a href="index.html" class="brand">${escapeHtml(SITE_CONFIG.siteName)}</a>${menu}</div>`;
   const wireMenu = () => {
     const dd = document.getElementById('navDd');
     if (!dd) return;
