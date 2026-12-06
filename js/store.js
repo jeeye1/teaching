@@ -283,9 +283,27 @@ const Store = Object.assign(Object.create(firebaseOn ? FirebaseBackend : LocalBa
   },
 });
 
+// 오른쪽 아래 '맨 위로' 버튼 — 조금 내려가면 나타납니다.
+function addToTopButton() {
+  if (document.getElementById('toTop')) return;
+  const b = document.createElement('button');
+  b.id = 'toTop';
+  b.type = 'button';
+  b.className = 'to-top';
+  b.setAttribute('aria-label', '맨 위로');
+  b.title = '맨 위로';
+  b.textContent = '↑';
+  b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  document.body.appendChild(b);
+  const toggle = () => b.classList.toggle('show', window.scrollY > 300);
+  window.addEventListener('scroll', toggle, { passive: true });
+  toggle();
+}
+
 // 공통 상단 메뉴 렌더링 — 로그인 상태(세션)를 돌려줍니다.
 async function renderNav() {
   const el = document.getElementById('nav');
+  addToTopButton();
   // 사이트 이름 + '개설 교과목' 드롭다운 메뉴
   const here = new URLSearchParams(location.search).get('id');
   const onCourse = /course\.html$/.test(location.pathname);
