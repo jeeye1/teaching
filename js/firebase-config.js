@@ -18,3 +18,7 @@ const FIREBASE_CONFIG = {
 const ADMIN_EMAILS = [
   'jeeyesong@gmail.com',
 ];
+
+// 가입·승인 안내 메일을 보내는 Google Apps Script 웹 앱 주소 (apps-script/README.md 참고)
+// 비워 두면 메일을 보내지 않습니다.
+const MAIL_URL = '';

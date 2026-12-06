@@ -152,6 +152,12 @@ function firebaseError(err) {
   if (code === 'permission-denied') return new Error('권한이 없습니다. 관리자 계정으로 로그인했는지 확인해 주세요.');
   return err instanceof Error ? err : new Error(String(err));
 }
+// 안내 메일 요청 (apps-script/mailer.gs). 실패해도 가입·승인에는 영향 없음
+function sendMail(req) {
+  if (typeof MAIL_URL === 'undefined' || !MAIL_URL) return Promise.resolve();
+  return fetch(MAIL_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify(req) })
+    .catch(err => console.warn('메일 요청 실패', err));
+}
 const isAdminEmail = email => !!email && (typeof ADMIN_EMAILS !== 'undefined' ? ADMIN_EMAILS : [])
   .some(a => a.trim().toLowerCase() === email.trim().toLowerCase());
 
@@ -195,6 +201,7 @@ const FirebaseBackend = {
       await cred.user.delete().catch(() => {});
       throw firebaseError(e);
     }
+    sendMail({ type: 'signup', idToken: await cred.user.getIdToken() });
     await this.auth.signOut();
   },
   async loginStudent(email, password) {
@@ -225,6 +232,10 @@ const FirebaseBackend = {
     const { email, ...rest } = fields;
     try { await this.members.doc(id).update(rest); }
     catch (e) { throw firebaseError(e); }
+    // 승인된 과목이 있으면 안내 메일 (이미 안내한 과목은 메일 스크립트가 건너뜀)
+    if (rest.approvedCourses && rest.approvedCourses.length && this.auth.currentUser) {
+      sendMail({ type: 'approve', uid: id, idToken: await this.auth.currentUser.getIdToken() });
+    }
   },
   async deleteMember(id) {
     await this._boot();
