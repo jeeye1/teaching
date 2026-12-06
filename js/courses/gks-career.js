@@ -107,7 +107,10 @@ window.COURSE_DETAILS['gks-career'] = {
         url: "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589652",
         posted: "2026.11.27", deadline: "2026.12.09", note: "결선은 12월 9일(수) 14:00에 열립니다." },
     ],
-    emptyText: "학기 중에 수업과 관련된 공고를 골라 이곳에 올립니다. 그 전에는 위 버튼으로 GSC 게시판의 최신 공고를 확인하세요.",
+    emptyText: "학기 중에 수업과 관련된 공고를 골라 이곳에 올립니다. 그 전에는 아래 최신 공고나 위 버튼으로 GSC 게시판을 확인하세요.",
+    // 최신 공고(자동): GitHub Actions가 매일 아침 7시에 GSC·서울시글로벌센터 목록을 읽어 data/jobs-feed.json 에 저장합니다.
+    // limit: 보여 줄 개수. 이 항목을 지우면 자동 목록이 숨겨집니다.
+    feed: { url: "data/jobs-feed.json", title: "최신 공고 (자동 수집)", limit: 10 },
   },
 
   /* ---------- 강의 계획: 주차별 강의 계획 + 수업 달력 ----------

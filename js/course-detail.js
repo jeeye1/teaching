@@ -209,7 +209,34 @@
           <div class="jb-meta">${[x.posted && `게시 ${e(x.posted)}`, x.deadline && `마감 ${e(x.deadline)}`].filter(Boolean).join(' · ')}</div>
           ${x.note ? `<p class="jb-note">${e(x.note)}</p>` : ''}</li>`).join('')}</ul>`
         : `<p class="jb-empty">${e(jb.emptyText || '지금 올라온 추천 공고가 없습니다. 위 버튼으로 최신 공고를 확인하세요.')}</p>`}
+      ${jb.feed ? `<div class="jb-feed" data-url="${e(jb.feed.url)}" data-limit="${Number(jb.feed.limit) || 10}"><h3>${e(jb.feed.title || '최신 공고')}</h3><p class="jb-empty">불러오는 중…</p></div>` : ''}
     </section>`;
+  }
+
+  // 최신 공고(자동 수집): data/jobs-feed.json 을 읽어 목록으로 표시 (GitHub Actions가 매일 갱신)
+  function loadJobsFeed(root) {
+    const box = root.querySelector('.jb-feed');
+    if (!box) return;
+    const limit = Number(box.dataset.limit) || 10;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const li = x => `<li>
+      <div class="jb-top"><span class="jb-src">${e(x.source)}</span>${x.category ? `<span class="jb-cat">${e(x.category)}</span>` : ''}</div>
+      <a class="jb-title" href="${e(x.url)}" target="_blank" rel="noopener">${e(x.title)} <span class="ext">↗</span></a>
+      <div class="jb-meta">${[x.posted && `게시 ${e(x.posted)}`, x.deadline && `신청 마감 ${e(x.deadline)}`].filter(Boolean).join(' · ')}</div></li>`;
+    fetch(box.dataset.url, { cache: 'no-cache' })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(feed => {
+        // 마감일이 지난 공고는 숨김 (수집 후 하루가 지나도 바로 반영)
+        const items = (feed.items || []).filter(x => !x.deadline || new Date(x.deadline + 'T00:00:00') >= today);
+        const title = box.querySelector('h3').outerHTML;
+        const upd = feed.updated ? `<p class="jb-upd">GSC Career·서울시글로벌센터 목록에서 자동으로 가져온 공고입니다. 마지막 갱신 ${e(feed.updated)}</p>` : '';
+        if (!items.length) { box.innerHTML = `${title}${upd}<p class="jb-empty">지금 올라온 공고가 없습니다.</p>`; return; }
+        box.innerHTML = `${title}${upd}<ul class="jb-list">${items.map((x, i) => li(x).replace('<li>', i < limit ? '<li>' : '<li hidden>')).join('')}</ul>
+          ${items.length > limit ? `<button type="button" class="btn small gray jb-more">전체 ${items.length}개 보기</button>` : ''}`;
+        const more = box.querySelector('.jb-more');
+        if (more) more.addEventListener('click', () => { box.querySelectorAll('.jb-list li[hidden]').forEach(x => { x.hidden = false; }); more.remove(); });
+      })
+      .catch(() => { box.querySelector('.jb-empty').textContent = '최신 공고를 불러오지 못했습니다. 위 버튼으로 게시판을 확인하세요.'; });
   }
 
   // 공지사항 목록: 고정 공지 먼저, 그다음 최신 날짜 순
@@ -358,6 +385,8 @@
       </section>` : ''}
 
       <p class="foot"><a href="index.html">← 홈으로</a></p>`;
+
+    loadJobsFeed(root);
 
     // 달력: 한 달씩 보기 (이번 달이 학기 중이면 이번 달, 아니면 학기 첫 달부터)
     const cal = root.querySelector('.cal');
