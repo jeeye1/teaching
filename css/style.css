@@ -14,7 +14,8 @@ input, button, select, textarea { font-family: inherit; }
 /* 상단 메뉴 */
 #nav { background: #fff; border-bottom: 1px solid #e5e7eb; }
 .nav-inner { max-width: 1200px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
-.brand { font-weight: 700; font-size: 18px; color: #111827; }
+.brand { font-weight: 700; font-size: 18px; color: #111827; display: inline-flex; align-items: center; gap: 8px; }
+.brand-logo { width: 36px; height: 36px; display: block; }
 nav { display: flex; align-items: center; gap: 16px; font-size: 14px; }
 nav a { color: #374151; }
 nav a.muted { color: #9ca3af; }
@@ -35,7 +36,7 @@ nav .who { color: #111827; font-weight: 600; }
 .brand, nav a, nav .who, .nav-dd-btn { white-space: nowrap; }
 @media (max-width: 640px) {
   .nav-inner { flex-wrap: wrap; row-gap: 8px; column-gap: 12px; padding: 10px 14px; }
-  .nav-left { gap: 10px; } .brand { font-size: 16px; } .nav-dd-menu { min-width: 220px; }
+  .nav-left { gap: 10px; } .brand { font-size: 16px; } .brand-logo { width: 30px; height: 30px; } .nav-dd-menu { min-width: 220px; }
   .nav-dd-btn { padding: 5px 10px; font-size: 13px; }
   nav { gap: 12px; font-size: 13px; margin-left: auto; }
 }
