@@ -1,64 +1,70 @@
 {
-    "updated":  "2026-12-06 17:10",
-    "errors":  [
-
-               ],
-    "items":  [
-                  {
-                      "source":  "고려대 GSC",
-                      "category":  "채용",
-                      "title":  "[엘리스그룹] 중국어권 채용 담당자 인턴 모집",
-                      "url":  "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view\u0026articleNo=1590030",
-                      "posted":  "2026-12-03",
-                      "deadline":  "2026-12-31"
-                  },
-                  {
-                      "source":  "고려대 GSC",
-                      "category":  "채용",
-                      "title":  "[플랜핏] 미국 콘텐츠 마케팅 파트타이머 채용 공고",
-                      "url":  "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view\u0026articleNo=1589967",
-                      "posted":  "2026-12-03",
-                      "deadline":  "2026-12-31"
-                  },
-                  {
-                      "source":  "고려대 GSC",
-                      "category":  "채용",
-                      "title":  "[유엔개발계획(UNDP) 서울정책센터] 2027년 상반기 인턴 모집 공고",
-                      "url":  "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view\u0026articleNo=1589882",
-                      "posted":  "2026-12-01",
-                      "deadline":  "2026-12-31"
-                  },
-                  {
-                      "source":  "고려대 GSC",
-                      "category":  "채용",
-                      "title":  "[레드브릭하우스] 외국인 유학생 채용공고",
-                      "url":  "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view\u0026articleNo=1589881",
-                      "posted":  "2026-12-01",
-                      "deadline":  "2026-12-31"
-                  },
-                  {
-                      "source":  "고려대 GSC",
-                      "category":  "진로 프로그램",
-                      "title":  "2026 OASIS-6 Global Startup Challenge",
-                      "url":  "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view\u0026articleNo=1589654",
-                      "posted":  "2026-11-27",
-                      "deadline":  "2026-12-07"
-                  },
-                  {
-                      "source":  "고려대 GSC",
-                      "category":  "진로 프로그램",
-                      "title":  "한미일 미래협력 아이디어 챌린지 공모전 결선 참관 신청 (12.09.(수) 14:00 )",
-                      "url":  "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view\u0026articleNo=1589652",
-                      "posted":  "2026-11-27",
-                      "deadline":  "2026-12-09"
-                  },
-                  {
-                      "source":  "고려대 GSC",
-                      "category":  "채용",
-                      "title":  "[충청북도교육청] 원어민 러시아어보조교사 모집 공고",
-                      "url":  "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view\u0026articleNo=1589576",
-                      "posted":  "2026-11-25",
-                      "deadline":  "2026-12-11"
-                  }
-              ]
+  "updated": "2026-12-07 11:59",
+  "errors": [],
+  "items": [
+    {
+      "source": "고려대 GSC",
+      "category": "진로 프로그램",
+      "title": "[Recruiting] 2030 Overseas Startup Academy, Cohort 1 (100% Free, 12 Weeks)",
+      "url": "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1590175",
+      "posted": "2026-12-07",
+      "deadline": "2026-12-18"
+    },
+    {
+      "source": "고려대 GSC",
+      "category": "채용",
+      "title": "[엘리스그룹] 중국어권 채용 담당자 인턴 모집",
+      "url": "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1590030",
+      "posted": "2026-12-03",
+      "deadline": "2026-12-31"
+    },
+    {
+      "source": "고려대 GSC",
+      "category": "채용",
+      "title": "[플랜핏] 미국 콘텐츠 마케팅 파트타이머 채용 공고",
+      "url": "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589967",
+      "posted": "2026-12-03",
+      "deadline": "2026-12-31"
+    },
+    {
+      "source": "고려대 GSC",
+      "category": "채용",
+      "title": "[유엔개발계획(UNDP) 서울정책센터] 2027년 상반기 인턴 모집 공고",
+      "url": "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589882",
+      "posted": "2026-12-01",
+      "deadline": "2026-12-31"
+    },
+    {
+      "source": "고려대 GSC",
+      "category": "채용",
+      "title": "[레드브릭하우스] 외국인 유학생 채용공고",
+      "url": "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589881",
+      "posted": "2026-12-01",
+      "deadline": "2026-12-31"
+    },
+    {
+      "source": "고려대 GSC",
+      "category": "진로 프로그램",
+      "title": "2026 OASIS-6 Global Startup Challenge",
+      "url": "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589654",
+      "posted": "2026-11-27",
+      "deadline": "2026-12-07"
+    },
+    {
+      "source": "고려대 GSC",
+      "category": "진로 프로그램",
+      "title": "한미일 미래협력 아이디어 챌린지 공모전 결선 참관 신청 (12.09.(수) 14:00 )",
+      "url": "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589652",
+      "posted": "2026-11-27",
+      "deadline": "2026-12-09"
+    },
+    {
+      "source": "고려대 GSC",
+      "category": "채용",
+      "title": "[충청북도교육청] 원어민 러시아어보조교사 모집 공고",
+      "url": "https://gsc.korea.ac.kr/gsc/Life/Career/Career.do?mode=view&articleNo=1589576",
+      "posted": "2026-11-25",
+      "deadline": "2026-12-11"
+    }
+  ]
 }
